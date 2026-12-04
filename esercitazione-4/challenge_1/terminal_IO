@@ -1,4 +1,4 @@
-# STEP 1: Sensor Identification (Advertising)
+# a: Sensor Identification (Advertising)
 $ tshark -r capture-7.pcap -Y 'btcommon.eir_ad.entry.device_name == "ENV-MeetingRoom"' \
     -T fields -e frame.number -e btle.advertising_address
 
@@ -6,7 +6,7 @@ $ tshark -r capture-7.pcap -Y 'btcommon.eir_ad.entry.device_name == "ENV-Meeting
 11      58:2d:34:c9:aa:4d
 12      58:2d:34:c9:aa:4d
 
-# STEP 2: Connection Isolation (CONNECT_IND)
+# b: Connection Isolation (CONNECT_IND)
 $ tshark -r capture-7.pcap -Y 'btle.advertising_address == 58:2d:34:c9:aa:4d' \
     -T fields -e frame.number -e _ws.col.Info -e btle.link_layer_data.access_address
 
@@ -15,7 +15,7 @@ $ tshark -r capture-7.pcap -Y 'btle.advertising_address == 58:2d:34:c9:aa:4d' \
 12      ADV_IND
 13      CONNECT_IND     0x2ab08576
 
-# STEP 3: GATT Discovery (ATT Protocol)
+# c: GATT Discovery (ATT Protocol)
 $ tshark -r capture-7.pcap -Y 'btle.access_address == 0x2ab08576 && btatt' -V | grep -i -C 6 "6e400001"
   
         Characteristic Value Handle: 0x002d (Unknown: Unknown)
@@ -98,7 +98,7 @@ Frame 55: Packet, 46 bytes on wire (368 bits), 46 bytes captured (368 bits)
 
 [...]
 
-# STEP 4: Payload Extraction, Deduplication, and Log Reassembly \\with a simple in-terminal python script
+# d: Payload Extraction, Deduplication, and Log Reassembly \\with a simple in-terminal python script
 $ tshark -r capture-7.pcap \
     -Y 'btle.access_address == 0x2ab08576 && btatt.opcode == 0x1b && btatt.handle == 0x002d' \
     -T fields -e btatt.value > notifiche.txt
