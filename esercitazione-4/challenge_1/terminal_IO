@@ -1,0 +1,134 @@
+# STEP 1: Sensor Identification (Advertising)
+$ tshark -r capture-7.pcap -Y 'btcommon.eir_ad.entry.device_name == "ENV-MeetingRoom"' \
+    -T fields -e frame.number -e btle.advertising_address
+
+10      58:2d:34:c9:aa:4d
+11      58:2d:34:c9:aa:4d
+12      58:2d:34:c9:aa:4d
+
+# STEP 2: Connection Isolation (CONNECT_IND)
+$ tshark -r capture-7.pcap -Y 'btle.advertising_address == 58:2d:34:c9:aa:4d' \
+    -T fields -e frame.number -e _ws.col.Info -e btle.link_layer_data.access_address
+
+10      ADV_IND
+11      ADV_IND
+12      ADV_IND
+13      CONNECT_IND     0x2ab08576
+
+# STEP 3: GATT Discovery (ATT Protocol)
+$ tshark -r capture-7.pcap -Y 'btle.access_address == 0x2ab08576 && btatt' -V | grep -i -C 6 "6e400001"
+  
+        Characteristic Value Handle: 0x002d (Unknown: Unknown)
+            [Service UUID: 6e400000b5a3f393e0a9e50e24dc4179]
+        UUID: 7941dc240ee5a9e093f3a3b50100406e
+    Attribute Data, Handle: 0x002f, Characteristic Handle: 0x0030, UUID128: Unknown
+        Handle: 0x002f (Unknown: Unknown: Characteristic)
+            [Service UUID: 6e400000b5a3f393e0a9e50e24dc4179]
+            [Characteristic UUID: 6e400001b5a3f393e0a9e50e24dc4179]
+            [UUID: Characteristic (0x2803)]
+        Characteristic Properties: 0x18, Notify, Write
+            0... .... = Extended Properties: False
+            .0.. .... = Authenticated Signed Writes: False
+            ..0. .... = Indicate: False
+            ...1 .... = Notify: True
+            .... 1... = Write: True
+            .... .0.. = Write without Response: False
+            .... ..0. = Read: False
+            .... ...0 = Broadcast: False
+        Characteristic Value Handle: 0x0030 (Unknown: Unknown: Unknown)
+            [Service UUID: 6e400000b5a3f393e0a9e50e24dc4179]
+            [Characteristic UUID: 6e400001b5a3f393e0a9e50e24dc4179]
+        UUID: 7941dc240ee5a9e093f3a3b50200406e
+    [UUID: Characteristic (0x2803)]
+    [Request in Frame: 32]
+
+Frame 36: Packet, 30 bytes on wire (240 bits), 30 bytes captured (240 bits)
+    Encapsulation type: Bluetooth Low Energy Link Layer RF (161)
+--
+    Opcode: Write Request (0x12)
+        0... .... = Authentication Signature: False
+        .0.. .... = Command: False
+        ..01 0010 = Method: Write Request (0x12)
+    Handle: 0x002e (Unknown: Unknown: Unknown)
+        [Service UUID: 6e400000b5a3f393e0a9e50e24dc4179]
+        [Characteristic UUID: 6e400001b5a3f393e0a9e50e24dc4179]
+    Value: 0100
+
+Frame 47: Packet, 24 bytes on wire (192 bits), 24 bytes captured (192 bits)
+    Encapsulation type: Bluetooth Low Energy Link Layer RF (161)
+    Arrival Time: Nov 24, 2026 10:00:32.671813000 CET
+    UTC Arrival Time: Nov 24, 2026 09:00:32.671813000 UTC
+--
+    Opcode: Write Response (0x13)
+        0... .... = Authentication Signature: False
+        .0.. .... = Command: False
+        ..01 0011 = Method: Write Response (0x13)
+    [Handle: 0x002e (Unknown: Unknown: Unknown)]
+        [Service UUID: 6e400000b5a3f393e0a9e50e24dc4179]
+        [Characteristic UUID: 6e400001b5a3f393e0a9e50e24dc4179]
+    [Request in Frame: 46]
+
+Frame 50: Packet, 28 bytes on wire (224 bits), 28 bytes captured (224 bits)
+    Encapsulation type: Bluetooth Low Energy Link Layer RF (161)
+    Arrival Time: Nov 24, 2026 10:00:32.757276000 CET
+    UTC Arrival Time: Nov 24, 2026 09:00:32.757276000 UTC
+--
+    Opcode: Handle Value Notification (0x1b)
+        0... .... = Authentication Signature: False
+        .0.. .... = Command: False
+        ..01 1011 = Method: Handle Value Notification (0x1b)
+    Handle: 0x002d (Unknown: Unknown)
+        [Service UUID: 6e400000b5a3f393e0a9e50e24dc4179]
+        [UUID: 6e400001b5a3f393e0a9e50e24dc4179]
+    Value: 0000323032362d31312d32345430303a30305a20
+
+Frame 55: Packet, 46 bytes on wire (368 bits), 46 bytes captured (368 bits)
+    Encapsulation type: Bluetooth Low Energy Link Layer RF (161)
+    Arrival Time: Nov 24, 2026 10:00:32.782240000 CET
+    UTC Arrival Time: Nov 24, 2026 09:00:32.782240000 UTC
+--
+    Opcode: Handle Value Notification (0x1b)
+        0... .... = Authentication Signature: False
+        .0.. .... = Command: False
+        ..01 1011 = Method: Handle Value Notification (0x1b)
+    Handle: 0x002d (Unknown: Unknown)
+        [Service UUID: 6e400000b5a3f393e0a9e50e24dc4179]
+        [UUID: 6e400001b5a3f393e0a9e50e24dc4179]
+    Value: 03000a323032362d31312d32345430313a30305a
+
+[...]
+
+# STEP 4: Payload Extraction, Deduplication, and Log Reassembly \\with a simple in-terminal python script
+$ tshark -r capture-7.pcap \
+    -Y 'btle.access_address == 0x2ab08576 && btatt.opcode == 0x1b && btatt.handle == 0x002d' \
+    -T fields -e btatt.value > notifiche.txt
+
+$ python3 -c '
+chunks = {}
+for line in open("notifiche.txt"):
+    h = line.strip().replace(":", "")
+    if h:
+        b = bytes.fromhex(h)
+        chunks[int.from_bytes(b[:2], "little")] = b[2:].decode("utf-8", errors="replace")
+print("".join(chunks[k] for k in sorted(chunks)))
+'
+
+2026-11-24T00:00Z MeetingRoom T=22.1C H=36% CO2=775ppm
+2026-11-24T01:00Z MeetingRoom T=21.7C H=36% CO2=776ppm
+2026-11-24T02:00Z MeetingRoom T=21.6C H=33% CO2=880ppm
+2026-11-24T03:00Z MeetingRoom T=22.2C H=34% CO2=924ppm
+2026-11-24T04:00Z MeetingRoom T=22.6C H=32% CO2=1009ppm
+2026-11-24T05:00Z MeetingRoom T=23.2C H=35% CO2=1009ppm
+2026-11-24T06:00Z MeetingRoom T=23.4C H=32% CO2=956ppm
+2026-11-24T07:00Z MeetingRoom T=23.8C H=31% CO2=974ppm
+2026-11-24T08:00Z MeetingRoom T=23.6C H=29% CO2=1073ppm
+2026-11-24T12:13Z MeetingRoom NOTE projector cable missing (Rossi), code netsec{d075079205e3fe55d1aaae2b58747156}
+2026-11-24T09:00Z MeetingRoom T=23.8C H=29% CO2=1062ppm
+2026-11-24T10:00Z MeetingRoom T=23.3C H=29% CO2=1121ppm
+2026-11-24T11:00Z MeetingRoom T=23.1C H=30% CO2=1063ppm
+2026-11-24T12:00Z MeetingRoom T=22.6C H=32% CO2=1107ppm
+2026-11-24T13:00Z MeetingRoom T=22.5C H=33% CO2=1088ppm
+2026-11-24T14:00Z MeetingRoom T=22.5C H=36% CO2=1098ppm
+2026-11-24T15:00Z MeetingRoom T=22.5C H=35% CO2=1135ppm
+2026-11-24T16:00Z MeetingRoom T=22.9C H=33% CO2=1145ppm
+2026-11-24T17:00Z MeetingRoom T=22.9C H=35% CO2=1264ppm
