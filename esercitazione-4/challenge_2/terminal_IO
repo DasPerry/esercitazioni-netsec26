@@ -1,0 +1,24 @@
+~/Documents/netsec/esercitazione 4/challenge 2 11s
+❯ python3 unlock.py capture-7.pcap 0.0.0.0 9101
+Analyzing capture-7.pcap with tshark...
+Recovered keystream : 5f8fa92578f255e2aafe0c
+Recovered opcode    : 0x01
+Command handle      : 0x0033
+Highest counter seen: 738
+
+Listening on 0.0.0.0:9101 — waiting for the checker to connect...
+
+=== Connection from ('10.8.0.1', 41706) (counter=739) ===
+<- NOTIFY 0x0030 c31310a6
+-> WRITE 0x0033 5e6cabe66be2f3290c1ad2
+<- NOTIFY 0x0035 5f6cabe66be2f39d076d74
+   decoded status: 00e302c31310a67fad9378 -> SUCCESS
+
+=== Connection from ('10.8.0.1', 41718) (counter=740) ===
+<- NOTIFY 0x0030 c44be264
+-> WRITE 0x0033 5e6babe1331031835b8763
+<- NOTIFY 0x0035 5f6babe13310313750f0c5
+   decoded status: 00e402c44be264d5fa0ec9 -> SUCCESS
+
+Results: ['OK', 'OK']
+
