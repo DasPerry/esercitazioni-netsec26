@@ -1,0 +1,7 @@
+DataDirectory "/home/nicola/Magistrale/Primo Semestre/Network Security/esercitazione 1/challenge-5/.tor_data"
+SocksPort 127.0.0.1:19050
+GeoIPFile /tmp/tor-root/usr/share/tor/geoip
+GeoIPv6File /tmp/tor-root/usr/share/tor/geoip6
+HiddenServiceDir "/home/nicola/Magistrale/Primo Semestre/Network Security/esercitazione 1/challenge-5/hidden_service"
+HiddenServiceVersion 3
+HiddenServicePort 80 127.0.0.1:8090
