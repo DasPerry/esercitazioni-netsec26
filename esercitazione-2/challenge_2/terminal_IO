@@ -1,8 +1,8 @@
-// --- 1. ClientHello extracting ---
+//ClientHello extracting
 [nicola@priogarch Downloads]$ tshark -r capture-7.pcap -Y 'tls.handshake.type == 1' -T fields   -E header=y -E separator='|'   -e frame.number -e tcp.stream -e ip.src   -e tls.handshake.extensions_server_name   -e tls.handshake.ja4 > hello.csv
 
   
-// --- 2. hello.csv control ---
+// hello.csv control
 [nicola@priogarch Downloads]$ wc -l hello.csv
 head -3 hello.csv
 288 hello.csv
@@ -10,15 +10,15 @@ frame.number|tcp.stream|ip.src|tls.handshake.extensions_server_name|tls.handshak
 4|0|10.20.0.10|3f1332.static.newsportal.example|t13d1716h2_5b57614c22b0_eeeea6562960
 19|1|10.20.0.15|592b58.t.metrics.test|t13d1516h2_8daaf6152771_02713d6af862
 
-// --- 3. Inspecting the connection towards C2 ---
+//Inspecting the connection towards C2
 [nicola@priogarch Downloads]$ grep syncbridge.example hello.csv
 1815|128|10.20.0.19|c6e77c.syncbridge.example|t13d1516h2_8daaf6152771_9829734ff3cf
 
-// --- 4. Saving JA4 ---
+//Saving JA4
 [nicola@priogarch Downloads]$ JA4=$(grep syncbridge.example hello.csv | cut -d'|' -f5) && echo "$JA4"
 t13d1516h2_8daaf6152771_9829734ff3cf
 
-// --- 5. Searching for every connection with the same complete JA4 ---
+//Searching for every connection with the same complete JA4
 [nicola@priogarch Downloads]$ grep -F "$JA4" hello.csv | wc -l
 grep -F "$JA4" hello.csv
 8
@@ -32,7 +32,7 @@ grep -F "$JA4" hello.csv
 3918|278|10.20.0.18|c10e8c.gmxwqvgvfz.example|t13d1516h2_8daaf6152771_9829734ff3cf
 
 
-// --- 6. Token construction---
+// Token construction
 [nicola@priogarch Downloads]$ JA4=$(grep syncbridge.example hello.csv | cut -d'|' -f5)
 grep -F "$JA4" hello.csv | cut -d'|' -f4 | cut -d. -f1 | paste -sd '' -
 
