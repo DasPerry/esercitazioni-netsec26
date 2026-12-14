@@ -1,4 +1,4 @@
-To find Acme-WiFi BSSID, the first part of the output:
+\\ To find Acme-WiFi BSSID, the first part of the output:
 ❯ aircrack-ng capture-7.pcap
 Reading packets, please wait...
 Opening capture-7.pcap
@@ -9,7 +9,7 @@ Read 2465 packets.
    1  00:1A:1E:C1:76:50  Acme-WiFi                 WPA (1 handshake)
    2  74:83:C2:C1:88:7F  Acme_WiFi                 WPA (1 handshake)
 
-To bruteforce the second half of the selected BSSID (1):
+\\ To bruteforce the second half of the selected BSSID (1):
 ❯ python3 -c 'print("\n".join(f"Acme{i:06d}" for i in range(1000000)))' | aircrack-ng -w - -b 00:1A:1E:C1:76:50 capture-7.pcap
 
   
@@ -39,9 +39,9 @@ Traceback (most recent call last):
     ~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 BrokenPipeError: [Errno 32] Broken pipe
 
-(The error is due to the pipeline being aborted by aircrack-ng when the password is found.)
+\\ The error is due to the pipeline being aborted by aircrack-ng when the password has been found.
 
-To decrypt the capture file:
+\\ To decrypt the capture file:
 ❯ airdecap-ng -p Acme676196 -e Acme-WiFi capture-7.pcap
 Total number of stations seen            5
 Total number of packets read          2465
@@ -53,7 +53,7 @@ Number of corrupted WEP  packets         0
 Number of decrypted WPA  packets        48
 Number of bad TKIP (WPA) packets         0
 
-To search for the "netsec" string in the decrypted file:
+\\ To search for the "netsec" string in the decrypted file:
 ❯ tshark -r capture-7-dec.pcap -Y 'frame contains "netsec{"' -V | grep -i -C 5 "netsec{"
         [Content length: 63]
     \r\n
